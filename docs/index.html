@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio Watch</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--ink:#16181d;--muted:#667085;--line:#e4e7ec;
+  --pos:#0f7b4a;--neg:#c0362c;--warn:#b35c00;--info:#2559c7;--accent:#2559c7;
+  --chip-act:#fdecea;--chip-rev:#fff4e0;--chip-info:#e8effc;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1115;--card:#171a21;--ink:#e8eaef;--muted:#98a2b3;--line:#2a2f3a;
+  --pos:#3ecf8e;--neg:#ff6b5e;--warn:#ffb454;--info:#7aa7ff;--accent:#7aa7ff;
+  --chip-act:#3a1f1d;--chip-rev:#3a2c14;--chip-info:#1b2740;
+}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+h1{font-size:18px;margin:0}
+h2{font-size:15px;margin:0 0 10px}
+main{max-width:1280px;margin:0 auto;padding:16px 20px 60px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+.muted{color:var(--muted)} .pos{color:var(--pos)} .neg{color:var(--neg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+td:first-child,th:first-child,td.l,th.l{text-align:left}
+input,select,button{font:inherit;color:inherit}
+input[type=number],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;width:90px}
+input.w{width:70px} input.t{width:90px;text-transform:uppercase}
+button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.x{background:transparent;color:var(--muted);padding:2px 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.act{background:var(--chip-act);color:var(--neg)} .rev{background:var(--chip-rev);color:var(--warn)} .inf{background:var(--chip-info);color:var(--info)}
+.sig{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.sig:last-child{border-bottom:0}
+.bar{height:8px;background:var(--line);border-radius:4px;position:relative;min-width:80px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:4px}
+.bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.news a{color:var(--ink);text-decoration:none;font-weight:550}
+.news a:hover{text-decoration:underline}
+.news li{padding:8px 0;border-bottom:1px solid var(--line);list-style:none}
+.news ul{padding:0;margin:0;max-height:520px;overflow:auto}
+.banner{padding:10px 14px;border-radius:8px;background:var(--chip-rev);color:var(--warn)}
+details summary{cursor:pointer;font-weight:600}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center}
+.drop.on{border-color:var(--accent)}
+.small{font-size:12px}
+svg.spark{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Portfolio Watch</h1>
+  <div class="row small muted"><span id="updated">Loading data…</span></div>
+</header>
+<main>
+  <div id="banner"></div>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2>1 · Your holdings</h2>
+      <div class="row">
+        <label class="ghost small"><input type="file" id="csv" accept=".csv" hidden><button class="ghost" onclick="document.getElementById('csv').click()">Import Trading 212 CSV</button></label>
+        <button class="ghost" id="addRow">+ Add holding</button>
+        <button class="ghost" id="tgtCur" title="Set each target to its current weight">Targets = current</button>
+        <button class="ghost" id="exportBtn">Back up</button>
+        <button class="ghost" id="importBtn">Restore</button>
+        <input type="file" id="restore" accept=".json" hidden>
+      </div>
+    </div>
+    <div id="drop" class="drop small muted" style="margin:10px 0">Drop your Trading 212 pie export (.csv) here. Everything stays in this browser and nothing is uploaded.</div>
+    <table id="holdTbl"><thead><tr>
+      <th class="l">Ticker</th><th class="l">Name</th><th class="l">Class</th><th>Quantity</th><th>Invested £</th><th>Target %</th><th></th>
+    </tr></thead><tbody></tbody></table>
+    <p class="small muted">Use the Yahoo ticker (London-listed ETFs end in <b>.L</b>). Every ticker must also be listed in <code>tickers.txt</code> in your repo for live prices.</p>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>2 · Where you could make changes</h2>
+      <div id="signals"></div>
+    </section>
+    <section class="card">
+      <h2>3 · Rebalance &amp; next deposit</h2>
+      <div class="row small" style="margin-bottom:8px">
+        Next deposit £ <input type="number" id="deposit" min="0" step="10">
+        <span class="muted">· drift alert at ±</span><input type="number" class="w" id="driftTol" min="0" step="0.5">%
+      </div>
+      <div id="rebal"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>4 · Live view</h2>
+    <table id="liveTbl"><thead><tr>
+      <th class="l">Ticker</th><th>Price</th><th>Today</th><th>Value £</th><th>P/L £</th><th>P/L %</th><th class="l">Weight vs target</th><th>1M</th><th>3M</th><th>1Y</th><th>vs 200d</th><th>RSI</th><th class="l">52-week range</th><th class="l">90 days</th>
+    </tr></thead><tbody></tbody></table>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Allocation by asset class</h2>
+      <div id="classes"></div>
+    </section>
+    <section class="card news">
+      <div class="row" style="justify-content:space-between"><h2>News on your holdings</h2>
+        <select id="newsFilter"><option value="">All holdings</option></select></div>
+      <ul id="news"></ul>
+    </section>
+  </div>
+
+  <section class="card">
+    <details>
+      <summary>Rules (your thresholds, used for the suggestions above)</summary>
+      <div class="row small" style="margin-top:10px;gap:16px" id="rules"></div>
+      <p class="small muted">These are your own rules, not advice. The page only flags when a holding meets one of them.</p>
+    </details>
+  </section>
+</main>
+
+<script>
+/* ---------- storage (local only) ---------- */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const DEFAULT_RULES = {
+  takeProfit: 25,   // % gain on a holding that triggers a "consider trimming" flag
+  trimPct: 20,      // % of the holding to trim when that happens
+  lossReview: 15,   // % loss that triggers a "review" flag
+  maxWeight: 50,    // % of portfolio any single holding should not exceed
+  rsiHigh: 70, rsiLow: 30,
+  bigMove: 3,       // % daily move worth a look (ETFs move less than shares)
+  earningsDays: 7
+};
+const RULE_LABELS = {
+  takeProfit:"Take-profit trigger, gain %", trimPct:"Trim size, % of holding", lossReview:"Review trigger, loss %",
+  maxWeight:"Max single holding %", rsiHigh:"RSI overbought", rsiLow:"RSI oversold", bigMove:"Big daily move %", earningsDays:"Earnings warning, days"
+};
+const KNOWN_CLASS = {
+  "VWRP":"Global equity","VWRL":"Global equity","SWDA":"Global equity","ZPRV":"US equity","VUSA":"US equity","VUAG":"US equity","CSP1":"US equity",
+  "VMID":"UK equity","VUKE":"UK equity","ISF":"UK equity","EIMI":"Emerging markets","EMIM":"Emerging markets","VFEM":"Emerging markets",
+  "IGLT":"UK gov bonds","VGOV":"UK gov bonds","SGLN":"Gold","PHGP":"Gold","IGLN":"Gold"
+};
+
+let holdings = LS.get("pw_holdings", []);
+let rules = Object.assign({}, DEFAULT_RULES, LS.get("pw_rules", {}));
+let settings = Object.assign({deposit: 200, driftTol: 3}, LS.get("pw_settings", {}));
+let DATA = null;
+
+const $ = s => document.querySelector(s);
+const fmt = (n, d=2) => n==null||isNaN(n) ? "–" : n.toLocaleString("en-GB",{minimumFractionDigits:d,maximumFractionDigits:d});
+const gbp = (n, d=2) => n==null||isNaN(n) ? "–" : (n<0?"−£":"£") + fmt(Math.abs(n), d);
+const sgn = (n, d=1, suf="%") => n==null||isNaN(n) ? "–" : `<span class="${n>=0?"pos":"neg"}">${n>=0?"+":"−"}${fmt(Math.abs(n),d)}${suf}</span>`;
+const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const base = t => t.toUpperCase().split(".")[0];
+
+function save(){ LS.set("pw_holdings", holdings); LS.set("pw_rules", rules); LS.set("pw_settings", settings); }
+
+/* ---------- Trading 212 CSV import ---------- */
+function parseCSV(text){
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ","){ row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += c;
+  }
+  if (cur || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function importT212(text){
+  const rows = parseCSV(text);
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  const col = name => head.findIndex(h => h === name);
+  const iT = col("slice") >= 0 ? col("slice") : col("ticker");
+  const iN = col("name"), iI = col("invested value"), iV = col("value"), iQ = col("owned quantity");
+  if (iT < 0 || iQ < 0){ alert("This doesn't look like a Trading 212 pie export: it needs 'Slice' and 'Owned quantity' columns."); return; }
+  const old = Object.fromEntries(holdings.map(h => [base(h.t), h]));
+  const next = [];
+  for (const r of rows.slice(1)){
+    const sym = (r[iT]||"").trim().toUpperCase();
+    const qty = parseFloat(r[iQ]);
+    if (!sym || sym === "TOTAL" || isNaN(qty)) continue;
+    const prev = old[sym];
+    next.push({
+      t: prev ? prev.t : (sym.includes(".") ? sym : sym + ".L"),
+      name: (r[iN]||"").trim(),
+      cls: prev?.cls || KNOWN_CLASS[sym] || "Other",
+      qty,
+      invested: parseFloat(r[iI]) || 0,
+      csvValue: parseFloat(r[iV]) || null,
+      target: prev?.target ?? null
+    });
+  }
+  if (!next.length){ alert("No holdings found in that file."); return; }
+  holdings = next;
+  if (holdings.every(h => h.target == null)) setTargetsToCurrent(false);
+  save(); renderAll();
+  flash(`Imported ${next.length} holdings.`);
+}
+function flash(msg){ $("#banner").innerHTML = `<div class="banner">${esc(msg)}</div>`; setTimeout(()=>{ if($("#banner").textContent===msg) $("#banner").innerHTML=""; }, 4000); }
+
+/* ---------- calculations ---------- */
+function compute(){
+  const fx = DATA?.fx || {};
+  const rows = holdings.map(h => {
+    const d = DATA?.tickers?.[h.t.toUpperCase()];
+    const live = d && d.ok && d.price != null && fx[d.currency] != null;
+    const pxGBP = live ? d.price * fx[d.currency] : null;
+    const value = live ? h.qty * pxGBP : (h.csvValue ?? h.invested);
+    const pl = value - h.invested;
+    const day = live && d.day_change_pct != null ? value * d.day_change_pct / (100 + d.day_change_pct) : null;
+    return {h, d: live ? d : (d||null), live, pxGBP, value, pl, plPct: h.invested ? pl / h.invested * 100 : null, day};
+  });
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  rows.forEach(r => r.weight = total ? r.value / total * 100 : 0);
+  return {rows, total,
+    invested: rows.reduce((s, r) => s + r.h.invested, 0),
+    day: rows.some(r => r.day != null) ? rows.reduce((s, r) => s + (r.day||0), 0) : null,
+    liveCount: rows.filter(r => r.live).length};
+}
+function setTargetsToCurrent(render=true){
+  const {rows} = compute();
+  rows.forEach(r => r.h.target = Math.round(r.weight * 10) / 10);
+  save(); if (render) renderAll();
+}
+
+/* ---------- signals ---------- */
+function signals(c){
+  const out = [], R = rules, tgtSum = holdings.reduce((s,h)=>s+(+h.target||0),0);
+  for (const r of c.rows){
+    const {h, d} = r, sym = base(h.t), L = r.live;
+    if (r.plPct != null && r.plPct >= R.takeProfit){
+      const n = h.qty * R.trimPct / 100;
+      out.push({lvl:"act", t:sym, msg:`Up ${fmt(r.plPct,1)}%, past your ${R.takeProfit}% take-profit rule. Trimming ${R.trimPct}% would mean selling ≈${fmt(n,3)} units (≈${gbp(r.value*R.trimPct/100,0)}), locking in ≈${gbp(r.pl*R.trimPct/100,0)} of gain.`});
+    }
+    if (r.plPct != null && r.plPct <= -R.lossReview)
+      out.push({lvl:"rev", t:sym, msg:`Down ${fmt(-r.plPct,1)}% on cost, past your ${R.lossReview}% review rule. Check whether your reason for holding it still applies.`});
+    if (r.weight > R.maxWeight){
+      const excess = r.value - c.total * R.maxWeight / 100;
+      out.push({lvl:"act", t:sym, msg:`${fmt(r.weight,1)}% of the portfolio, above your ${R.maxWeight}% cap. Selling ≈${gbp(excess,0)} (or adding new money elsewhere) would bring it back to the cap.`});
+    }
+    if (h.target != null && tgtSum > 0){
+      const drift = r.weight - h.target;
+      if (Math.abs(drift) >= settings.driftTol)
+        out.push({lvl:"rev", t:sym, msg:`${drift>0?"Over":"Under"}weight by ${fmt(Math.abs(drift),1)} points (${fmt(r.weight,1)}% vs ${fmt(h.target,1)}% target). See the rebalance panel.`});
+    }
+    if (!L) continue;
+    if (d.day_change_pct != null && Math.abs(d.day_change_pct) >= R.bigMove)
+      out.push({lvl:"rev", t:sym, msg:`Moved ${d.day_change_pct>0?"+":"−"}${fmt(Math.abs(d.day_change_pct),1)}% today. Check the news below.`});
+    if (d.rsi14 != null && d.rsi14 >= R.rsiHigh)
+      out.push({lvl:"inf", t:sym, msg:`RSI ${fmt(d.rsi14,0)}, which suggests short-term overbought (1M ${d.ret_1m>=0?"+":""}${fmt(d.ret_1m,1)}%). It's a weak signal on its own for a long-term holding.`});
+    if (d.rsi14 != null && d.rsi14 <= R.rsiLow)
+      out.push({lvl:"inf", t:sym, msg:`RSI ${fmt(d.rsi14,0)}, which suggests oversold after a sharp fall. If you're buying this on schedule, it's cheaper than usual.`});
+    if (d.ma200 != null && d.price < d.ma200 && r.pl > 0)
+      out.push({lvl:"rev", t:sym, msg:`Trading below its 200-day average (${fmt((d.price/d.ma200-1)*100,1)}%) while you're still in profit. The trend has weakened.`});
+    if (d.high_52w && d.price >= d.high_52w * 0.98)
+      out.push({lvl:"inf", t:sym, msg:`Within 2% of its 52-week high.`});
+    if (d.target_price && d.price > d.target_price)
+      out.push({lvl:"inf", t:sym, msg:`Above the average analyst target (${fmt(d.target_price)}).`});
+    if (d.next_earnings){
+      const days = (new Date(d.next_earnings) - new Date()) / 864e5;
+      if (days >= 0 && days <= R.earningsDays)
+        out.push({lvl:"rev", t:sym, msg:`Reports earnings ${new Date(d.next_earnings).toLocaleDateString("en-GB")}. Decide before the result, not after.`});
+    }
+  }
+  const order = {act:0, rev:1, inf:2};
+  return out.sort((a,b) => order[a.lvl] - order[b.lvl]);
+}
+
+/* ---------- render ---------- */
+function renderHoldings(){
+  const tb = $("#holdTbl tbody");
+  tb.innerHTML = holdings.map((h,i) => `<tr>
+    <td><input class="t" data-i="${i}" data-k="t" value="${esc(h.t)}"></td>
+    <td class="l small">${esc(h.name)}</td>
+    <td class="l"><input type="text" data-i="${i}" data-k="cls" value="${esc(h.cls)}" style="width:130px"></td>
+    <td><input type="number" step="any" data-i="${i}" data-k="qty" style="width:120px" value="${h.qty}"></td>
+    <td><input type="number" step="any" data-i="${i}" data-k="invested" value="${h.invested}"></td>
+    <td><input type="number" class="w" step="0.5" data-i="${i}" data-k="target" value="${h.target ?? ""}"></td>
+    <td><button class="x" data-del="${i}" title="Remove">✕</button></td></tr>`).join("") +
+    (holdings.length ? (()=>{ const s = holdings.reduce((a,h)=>a+(+h.target||0),0);
+      return `<tr><td colspan="5" class="small muted">Targets add up to</td><td class="${Math.abs(s-100)>0.5?"neg":"pos"}">${fmt(s,1)}%</td><td></td></tr>`; })()
+     : `<tr><td colspan="7" class="muted l">No holdings yet. Import your Trading 212 CSV or add them by hand.</td></tr>`);
+}
+function renderKPIs(c){
+  const plPct = c.invested ? (c.total - c.invested) / c.invested * 100 : null;
+  $("#kpis").innerHTML = [
+    ["Value", gbp(c.total)],
+    ["Invested", gbp(c.invested)],
+    ["Total P/L", `${gbp(c.total - c.invested)} <span class="small">${sgn(plPct,2)}</span>`],
+    ["Today", c.day == null ? "–" : `<span class="${c.day>=0?"pos":"neg"}">${c.day>=0?"+":""}${gbp(c.day)}</span>`],
+    ["Live prices", `${c.liveCount}/${c.rows.length}`]
+  ].map(([l,v]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+}
+function renderSignals(c){
+  const s = signals(c);
+  const lab = {act:"Act?", rev:"Review", inf:"FYI"};
+  $("#signals").innerHTML = s.length ? s.map(x => `<div class="sig"><span class="chip ${x.lvl}">${lab[x.lvl]}</span><b>${esc(x.t)}</b><span>${x.msg}</span></div>`).join("")
+    : `<p class="muted">Nothing meets your rules right now. You can leave it alone.</p>`;
+}
+function renderRebal(c){
+  const tgtSum = holdings.reduce((s,h)=>s+(+h.target||0),0);
+  if (!c.rows.length || tgtSum <= 0){ $("#rebal").innerHTML = `<p class="muted">Set a target % for each holding (or click “Targets = current”) to see rebalancing trades.</p>`; return; }
+  const D = +settings.deposit || 0, T = c.total, W = c.rows.map(r => (+r.h.target||0) / tgtSum);
+  // buy-only split of the next deposit: fill the most underweight first
+  const need = c.rows.map((r,i) => Math.max(0, (T + D) * W[i] - r.value));
+  const needSum = need.reduce((a,b)=>a+b,0);
+  const alloc = need.map((n,i) => needSum >= D ? (needSum ? n * D / needSum : 0) : n + (D - needSum) * W[i]);
+  $("#rebal").innerHTML = `<table><thead><tr><th class="l">Ticker</th><th>Now</th><th>Target</th><th>Drift</th><th>Full rebalance</th><th>Deposit split</th></tr></thead><tbody>` +
+    c.rows.map((r,i) => { const trade = T * W[i] - r.value, drift = r.weight - W[i]*100;
+      return `<tr><td>${esc(base(r.h.t))}</td><td>${fmt(r.weight,1)}%</td><td>${fmt(W[i]*100,1)}%</td>
+      <td class="${Math.abs(drift)>=settings.driftTol?(drift>0?"neg":"pos"):"muted"}">${drift>=0?"+":"−"}${fmt(Math.abs(drift),1)}</td>
+      <td>${Math.abs(trade) < 1 ? "–" : (trade>0?`<span class="pos">Buy ${gbp(trade,0)}</span>`:`<span class="neg">Sell ${gbp(-trade,0)}</span>`)}</td>
+      <td>${alloc[i] < 0.5 ? "–" : gbp(alloc[i],0)}</td></tr>`; }).join("") +
+    `</tbody></table><p class="small muted">“Full rebalance” sells overweight holdings and buys underweight ones to hit your targets exactly. Inside an ISA this has no tax effect. “Deposit split” only adds new money and puts it into the most underweight holdings first, so you don't need to sell anything.${Math.abs(tgtSum-100)>0.5?` Your targets add up to ${fmt(tgtSum,1)}%, so they've been scaled to 100%.`:""}</p>`;
+}
+function spark(arr){
+  const v = (arr||[]).filter(x => x != null); if (v.length < 2) return "";
+  const w = 110, h = 28, mn = Math.min(...v), mx = Math.max(...v), rg = mx - mn || 1;
+  const pts = v.map((y,i) => `${(i/(v.length-1)*w).toFixed(1)},${(h - (y-mn)/rg*h).toFixed(1)}`).join(" ");
+  const col = v[v.length-1] >= v[0] ? "var(--pos)" : "var(--neg)";
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 -2 ${w} ${h+4}"><polyline fill="none" stroke="${col}" stroke-width="1.5" points="${pts}"/></svg>`;
+}
+function renderLive(c){
+  const maxW = Math.max(rules.maxWeight, ...c.rows.map(r => Math.max(r.weight, +r.h.target||0)), 1);
+  $("#liveTbl tbody").innerHTML = c.rows.map(r => {
+    const d = r.live ? r.d : {}, cur = d.currency === "GBp" ? "p" : (d.currency||"");
+    const rangePos = d.high_52w > d.low_52w ? (d.price - d.low_52w) / (d.high_52w - d.low_52w) * 100 : null;
+    return `<tr>
+      <td title="${esc(r.h.name)}"><b>${esc(base(r.h.t))}</b>${r.live?"":` <span class="chip rev" title="${esc(r.d?.error || "Not in data.json. Add it to tickers.txt.")}">no data</span>`}</td>
+      <td>${r.live ? fmt(d.price) + " <span class='muted small'>" + esc(cur) + "</span>" : "–"}</td>
+      <td>${sgn(d.day_change_pct,2)}</td>
+      <td>${gbp(r.value)}</td><td class="${r.pl>=0?"pos":"neg"}">${gbp(r.pl)}</td><td>${sgn(r.plPct,1)}</td>
+      <td class="l"><div class="row" style="flex-wrap:nowrap"><div class="bar" style="width:110px"><i style="width:${r.weight/maxW*100}%"></i>${r.h.target!=null?`<b style="left:${r.h.target/maxW*100}%"></b>`:""}</div><span class="small">${fmt(r.weight,1)}%</span></div></td>
+      <td>${sgn(d.ret_1m)}</td><td>${sgn(d.ret_3m)}</td><td>${sgn(d.ret_1y)}</td>
+      <td>${d.ma200 ? sgn((d.price/d.ma200-1)*100) : "–"}</td>
+      <td>${d.rsi14 == null ? "–" : `<span class="${d.rsi14>=rules.rsiHigh?"neg":d.rsi14<=rules.rsiLow?"pos":""}">${fmt(d.rsi14,0)}</span>`}</td>
+      <td class="l">${rangePos==null?"–":`<div class="bar" title="Low ${fmt(d.low_52w)} · High ${fmt(d.high_52w)}"><b style="left:${rangePos}%;width:4px;border-radius:2px;background:var(--accent)"></b></div>`}</td>
+      <td class="l">${spark(d.spark)}</td></tr>`;
+  }).join("");
+}
+function renderClasses(c){
+  const by = {};
+  c.rows.forEach(r => by[r.h.cls||"Other"] = (by[r.h.cls||"Other"]||0) + r.weight);
+  const e = Object.entries(by).sort((a,b) => b[1]-a[1]);
+  $("#classes").innerHTML = e.length ? `<table><tbody>` + e.map(([k,v]) => `<tr><td class="l">${esc(k)}</td>
+    <td class="l" style="width:60%"><div class="bar"><i style="width:${v}%"></i></div></td><td>${fmt(v,1)}%</td></tr>`).join("") +
+    `</tbody></table><p class="small muted">The class labels are editable in the holdings table. A global fund like VWRP already holds about 60% US and some emerging markets, so separate US or EM funds add to that overlap.</p>` : "";
+}
+function renderNews(){
+  const f = $("#newsFilter").value, sel = $("#newsFilter");
+  const syms = holdings.map(h => h.t.toUpperCase());
+  const keep = sel.value;
+  sel.innerHTML = `<option value="">All holdings</option>` + syms.map(s => `<option ${s===keep?"selected":""}>${esc(s)}</option>`).join("");
+  const items = [];
+  syms.filter(s => !f || s === f).forEach(s => (DATA?.tickers?.[s]?.news||[]).forEach(n => items.push({...n, s})));
+  const seen = new Set();
+  const uniq = items.filter(n => !seen.has(n.link) && seen.add(n.link)).sort((a,b) => new Date(b.time||0) - new Date(a.time||0));
+  $("#news").innerHTML = uniq.length ? uniq.slice(0,40).map(n => `<li>
+    <span class="chip inf">${esc(base(n.s))}</span> <a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+    <div class="small muted">${esc(n.publisher||"")}${n.time?" · "+new Date(n.time).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):""}</div>
+    ${n.summary?`<div class="small">${esc(n.summary)}</div>`:""}</li>`).join("")
+    : `<li class="muted">No headlines yet. ETFs get fewer than individual shares, so you could add a few big constituents (for example AAPL, MSFT, NVDA) to tickers.txt as a watchlist.</li>`;
+}
+function renderRules(){
+  $("#rules").innerHTML = Object.keys(DEFAULT_RULES).map(k =>
+    `<label>${RULE_LABELS[k]} <input type="number" class="w" step="any" data-rule="${k}" value="${rules[k]}"></label>`).join("");
+}
+function renderAll(){
+  renderHoldings();
+  const c = compute();
+  renderKPIs(c); renderSignals(c); renderRebal(c); renderLive(c); renderClasses(c); renderNews();
+  $("#deposit").value = settings.deposit; $("#driftTol").value = settings.driftTol;
+}
+
+/* ---------- events ---------- */
+$("#holdTbl").addEventListener("change", e => {
+  const i = e.target.dataset.i, k = e.target.dataset.k; if (i == null) return;
+  let v = e.target.value;
+  if (k === "t") v = v.trim().toUpperCase();
+  else if (k !== "cls") v = v === "" ? null : parseFloat(v);
+  holdings[i][k] = v;
+  if (k === "qty" || k === "t") holdings[i].csvValue = null;
+  save(); renderAll();
+});
+$("#holdTbl").addEventListener("click", e => { const i = e.target.dataset.del; if (i != null){ holdings.splice(i,1); save(); renderAll(); } });
+$("#addRow").onclick = () => { holdings.push({t:"", name:"", cls:"Other", qty:0, invested:0, target:null}); save(); renderHoldings(); };
+$("#tgtCur").onclick = () => setTargetsToCurrent();
+$("#rules").addEventListener("change", e => { const k = e.target.dataset.rule; if (k){ rules[k] = parseFloat(e.target.value) || 0; save(); renderAll(); } });
+$("#deposit").onchange = e => { settings.deposit = parseFloat(e.target.value) || 0; save(); renderAll(); };
+$("#driftTol").onchange = e => { settings.driftTol = parseFloat(e.target.value) || 0; save(); renderAll(); };
+$("#newsFilter").onchange = renderNews;
+const readFile = (f, cb) => { const r = new FileReader(); r.onload = () => cb(r.result); r.readAsText(f); };
+$("#csv").onchange = e => { const f = e.target.files[0]; if (f) readFile(f, importT212); e.target.value = ""; };
+const drop = $("#drop");
+["dragover","dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("on"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("on"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) readFile(f, importT212); });
+$("#exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify({holdings, rules, settings}, null, 1)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "portfolio-watch-backup.json"; a.click();
+};
+$("#importBtn").onclick = () => $("#restore").click();
+$("#restore").onchange = e => { const f = e.target.files[0]; if (f) readFile(f, t => {
+  try{ const j = JSON.parse(t); holdings = j.holdings||[]; rules = Object.assign({}, DEFAULT_RULES, j.rules||{}); settings = Object.assign(settings, j.settings||{}); save(); renderRules(); renderAll(); flash("Restored."); }
+  catch(err){ alert("Couldn't read that backup file."); } }); e.target.value = ""; };
+
+/* ---------- boot ---------- */
+renderRules(); renderAll();
+fetch("data.json?" + Date.now()).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+  DATA = j;
+  const ago = Math.round((Date.now() - new Date(j.updated)) / 60000);
+  $("#updated").textContent = `Prices updated ${new Date(j.updated).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})} (${ago < 60 ? ago + " min" : Math.round(ago/60) + " h"} ago) · free Yahoo data, may be delayed ~15 min`;
+  const missing = holdings.filter(h => h.t && !j.tickers[h.t.toUpperCase()]).map(h => h.t);
+  if (missing.length) $("#banner").innerHTML = `<div class="banner">Add these to <code>tickers.txt</code> to get live prices: <b>${esc(missing.join(", "))}</b></div>`;
+  renderAll();
+}).catch(() => {
+  $("#updated").textContent = "No live data yet. Values are from your CSV.";
+  $("#banner").innerHTML = `<div class="banner">Couldn't load <code>data.json</code>. Run the “Update market data” workflow on GitHub, or run <code>python scripts/fetch_data.py</code> locally.</div>`;
+});
+</script>
+</body>
+</html>
