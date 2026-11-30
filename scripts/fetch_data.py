@@ -168,23 +168,23 @@ def ticker_data(symbol: str, hist: pd.DataFrame) -> dict:
     return out
 
 
-def fx_rates(currencies: set[str]) -> dict:
-    """Rate to multiply a price in currency X by to get BASE_CURRENCY."""
-    rates = {BASE_CURRENCY: 1.0}
+def fx_rates(currencies: set[str]) -> tuple[dict, dict]:
+    """(today, previous close) rates to multiply a price in currency X by to get BASE_CURRENCY.
+    The previous-close rate lets the dashboard include currency moves in 'today'."""
+    rates, prev = {BASE_CURRENCY: 1.0}, {BASE_CURRENCY: 1.0}
     for cur in currencies:
-        if not cur or cur in rates:
-            continue
-        if cur in ("GBp", "GBX"):  # London prices in pence
+        if not cur or cur in rates or cur in ("GBp", "GBX"):
             continue
         try:
             h = yf.Ticker(f"{cur}{BASE_CURRENCY}=X").history(period="5d")["Close"].dropna()
             if not h.empty:
                 rates[cur] = clean(h.iloc[-1])
+                prev[cur] = clean(h.iloc[-2]) if len(h) > 1 else rates[cur]
         except Exception as e:
             print(f"FX {cur}: {e}", file=sys.stderr)
-    if "GBP" in rates:
-        rates["GBp"] = rates["GBX"] = clean(rates["GBP"] / 100)
-    return rates
+    if BASE_CURRENCY == "GBP":
+        rates["GBp"] = rates["GBX"] = prev["GBp"] = prev["GBX"] = 0.01
+    return rates, prev
 
 
 def main():
@@ -209,10 +209,12 @@ def main():
         print(f"  {sym}: {status}")
 
     currencies = {d.get("currency") for d in data.values() if d.get("ok")}
+    fx, fx_prev = fx_rates(currencies)
     payload = {
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "base_currency": BASE_CURRENCY,
-        "fx": fx_rates(currencies),
+        "fx": fx,
+        "fx_prev": fx_prev,
         "tickers": data,
     }
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)

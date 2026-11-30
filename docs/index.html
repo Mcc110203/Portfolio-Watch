@@ -105,7 +105,7 @@ svg.spark{display:block}
   <section class="card">
     <h2>4 · Live view</h2>
     <table id="liveTbl"><thead><tr>
-      <th class="l">Ticker</th><th>Price</th><th>Today</th><th>Value £</th><th>P/L £</th><th>P/L %</th><th class="l">Weight vs target</th><th>1M</th><th>3M</th><th>1Y</th><th>vs 200d</th><th>RSI</th><th class="l">52-week range</th><th class="l">90 days</th>
+      <th class="l">Ticker</th><th>Price</th><th title="In £, including currency moves">Today £%</th><th>Value £</th><th>P/L £</th><th>P/L %</th><th class="l">Weight vs target</th><th>1M</th><th>3M</th><th>1Y</th><th>vs 200d</th><th>RSI</th><th class="l">52-week range</th><th class="l">90 days</th>
     </tr></thead><tbody></tbody></table>
   </section>
 
@@ -226,8 +226,11 @@ function compute(){
     const pxGBP = live ? d.price * fx[d.currency] : null;
     const value = live ? h.qty * pxGBP : (h.csvValue ?? h.invested);
     const pl = value - h.invested;
-    const day = live && d.day_change_pct != null ? value * d.day_change_pct / (100 + d.day_change_pct) : null;
-    return {h, d: live ? d : (d||null), live, pxGBP, value, pl, plPct: h.invested ? pl / h.invested * 100 : null, day};
+    // today's change in £, including any currency move since yesterday (fx_prev)
+    const fxPrev = DATA?.fx_prev?.[d?.currency] ?? fx[d?.currency];
+    const day = live && d.prev_close != null ? value - h.qty * d.prev_close * fxPrev : null;
+    const dayPct = day != null && value - day ? day / (value - day) * 100 : null;
+    return {h, d: live ? d : (d||null), live, pxGBP, value, pl, day, dayPct, plPct: h.invested ? pl / h.invested * 100 : null};
   });
   const total = rows.reduce((s, r) => s + r.value, 0);
   rows.forEach(r => r.weight = total ? r.value / total * 100 : 0);
@@ -347,7 +350,7 @@ function renderLive(c){
     return `<tr>
       <td title="${esc(r.h.name)}"><b>${esc(base(r.h.t))}</b>${r.live?"":` <span class="chip rev" title="${esc(r.d?.error || "Not in data.json. Add it to tickers.txt.")}">no data</span>`}</td>
       <td>${r.live ? fmt(d.price) + " <span class='muted small'>" + esc(cur) + "</span>" : "–"}</td>
-      <td>${sgn(d.day_change_pct,2)}</td>
+      <td title="${d.day_change_pct!=null?"In "+esc(d.currency)+": "+fmt(d.day_change_pct,2)+"%":""}">${sgn(r.dayPct,2)}</td>
       <td>${gbp(r.value)}</td><td class="${r.pl>=0?"pos":"neg"}">${gbp(r.pl)}</td><td>${sgn(r.plPct,1)}</td>
       <td class="l"><div class="row" style="flex-wrap:nowrap"><div class="bar" style="width:110px"><i style="width:${r.weight/maxW*100}%"></i>${r.h.target!=null?`<b style="left:${r.h.target/maxW*100}%"></b>`:""}</div><span class="small">${fmt(r.weight,1)}%</span></div></td>
       <td>${sgn(d.ret_1m)}</td><td>${sgn(d.ret_3m)}</td><td>${sgn(d.ret_1y)}</td>
