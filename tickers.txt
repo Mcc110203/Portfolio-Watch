@@ -1,9 +1,9 @@
 # One Yahoo Finance ticker per line. Lines starting with # are ignored.
-# London-listed: add .L (VWRP.L). US stocks: plain symbol (AAPL).
+# London-listed: add .L (VWRP.L). Xetra (euro): add .DE (ZPRV.DE). US stocks: plain symbol (AAPL).
 # Only tickers go here, never quantities or values. Those stay in your browser.
 # When you add a new slice to your pie, add its ticker here too.
 VWRP.L
-ZPRV.L
+ZPRV.DE
 VMID.L
 EIMI.L
 IGLT.L

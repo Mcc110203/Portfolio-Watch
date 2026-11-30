@@ -149,6 +149,8 @@ const RULE_LABELS = {
   takeProfit:"Take-profit trigger, gain %", trimPct:"Trim size, % of holding", lossReview:"Review trigger, loss %",
   maxWeight:"Max single holding %", rsiHigh:"RSI overbought", rsiLow:"RSI oversold", bigMove:"Big daily move %", earningsDays:"Earnings warning, days"
 };
+// Trading 212 slices that are not London listings -> Yahoo ticker
+const KNOWN_YAHOO = {"ZPRV":"ZPRV.DE"};
 const KNOWN_CLASS = {
   "VWRP":"Global equity","VWRL":"Global equity","SWDA":"Global equity","ZPRV":"US equity","VUSA":"US equity","VUAG":"US equity","CSP1":"US equity",
   "VMID":"UK equity","VUKE":"UK equity","ISF":"UK equity","EIMI":"Emerging markets","EMIM":"Emerging markets","VFEM":"Emerging markets",
@@ -198,7 +200,7 @@ function importT212(text){
     if (!sym || sym === "TOTAL" || isNaN(qty)) continue;
     const prev = old[sym];
     next.push({
-      t: prev ? prev.t : (sym.includes(".") ? sym : sym + ".L"),
+      t: prev && prev.t.toUpperCase() !== sym + ".L" ? prev.t : (KNOWN_YAHOO[sym] || (sym.includes(".") ? sym : sym + ".L")),
       name: (r[iN]||"").trim(),
       cls: prev?.cls || KNOWN_CLASS[sym] || "Other",
       qty,
